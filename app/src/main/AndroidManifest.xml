@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Batch 1 Tools Permissions -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -93,6 +94,7 @@
             android:name="com.orbit.app.core.tools.receiver.BootReceiver"
             android:exported="true">
             <intent-filter>
+                <action android:name="android.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -127,6 +129,10 @@
             android:name="com.orbit.app.assistant.OrbitVoiceSessionService"
             android:permission="android.permission.BIND_VOICE_INTERACTION_SERVICE"
             android:exported="true" />
+
+        <service
+            android:name="com.orbit.app.assistant.QuickAssistService"
+            android:exported="false" />
 
         <activity
             android:name="com.orbit.app.assistant.AssistActivity"
