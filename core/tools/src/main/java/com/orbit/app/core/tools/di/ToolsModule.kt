@@ -19,6 +19,8 @@ import com.orbit.app.core.tools.MakeCallTool
 import com.orbit.app.core.tools.OpenAppTool
 import com.orbit.app.core.tools.PersonalCoachTool
 import com.orbit.app.core.tools.ReadNoteTool
+import com.orbit.app.core.tools.RecallMemoriesTool
+import com.orbit.app.core.tools.RememberFactTool
 import com.orbit.app.core.tools.SearchNotesTool
 import com.orbit.app.core.tools.SetAlarmTool
 import com.orbit.app.core.tools.SetDoNotDisturbTool
@@ -125,4 +127,12 @@ abstract class ToolsModule {
     @Binds
     @IntoSet
     abstract fun bindAppFunctionsTool(tool: AppFunctionsTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindRememberFactTool(tool: RememberFactTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindRecallMemoriesTool(tool: RecallMemoriesTool): Tool
 }

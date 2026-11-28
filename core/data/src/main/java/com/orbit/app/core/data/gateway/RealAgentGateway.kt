@@ -287,6 +287,13 @@ class RealAgentGateway @Inject constructor(
                 Pair("open_app", "{\"target\":\"SETTINGS\"}")
             }
             lower.contains("status") || lower.contains("battery") -> Pair("get_device_status", "{}")
+            lower.contains("remember that") || lower.contains("remember i") || lower.contains("remember my") || lower.contains("save memory") -> {
+                val fact = userText.replace(Regex("(?i)remember that|remember i|remember my|remember|save memory"), "").trim().ifEmpty { "Personal preference" }
+                Pair("remember_fact", "{\"keyConcept\":\"Personal Fact\",\"factText\":\"$fact\",\"category\":\"PERSONAL\"}")
+            }
+            lower.contains("remember") || lower.contains("recall") || lower.contains("what do you remember") || lower.contains("memory vault") -> {
+                Pair("recall_memories", "{\"query\":\"\"}")
+            }
             lower.contains("spam") || lower.contains("promo") || lower.contains("urgent") || lower.contains("filter notification") -> {
                 Pair("filter_notification_spam", "{\"sinceHours\":24}")
             }

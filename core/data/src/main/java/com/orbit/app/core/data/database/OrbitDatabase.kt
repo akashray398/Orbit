@@ -14,6 +14,7 @@ import com.orbit.app.core.data.database.daos.NotificationDao
 import com.orbit.app.core.data.database.daos.ReminderDao
 import com.orbit.app.core.data.database.daos.RoutineDao
 import com.orbit.app.core.data.database.daos.TaskDao
+import com.orbit.app.core.data.database.daos.UserMemoryDao
 import com.orbit.app.core.data.database.entities.ActionLogEntity
 import com.orbit.app.core.data.database.entities.ConversationEntity
 import com.orbit.app.core.data.database.entities.MessageEntity
@@ -24,6 +25,7 @@ import com.orbit.app.core.data.database.entities.ReminderEntity
 import com.orbit.app.core.data.database.entities.RoutineEntity
 import com.orbit.app.core.data.database.entities.RoutineRunEntity
 import com.orbit.app.core.data.database.entities.TaskEntity
+import com.orbit.app.core.data.database.entities.UserMemoryEntity
 
 val MIGRATION_1_2 = object : Migration(1, 2) {
     override fun migrate(db: SupportSQLiteDatabase) {
@@ -83,6 +85,26 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS `user_memories` (
+                `id` TEXT NOT NULL,
+                `keyConcept` TEXT NOT NULL,
+                `factText` TEXT NOT NULL,
+                `category` TEXT NOT NULL,
+                `createdAt` INTEGER NOT NULL,
+                `updatedAt` INTEGER NOT NULL,
+                PRIMARY KEY(`id`)
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_memories_category` ON `user_memories` (`category`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_user_memories_createdAt` ON `user_memories` (`createdAt`)")
+    }
+}
+
 @Database(
     entities = [
         ConversationEntity::class,
@@ -94,9 +116,10 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
         ActionLogEntity::class,
         NotificationEntity::class,
         RoutineEntity::class,
-        RoutineRunEntity::class
+        RoutineRunEntity::class,
+        UserMemoryEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = true
 )
 @TypeConverters(OrbitTypeConverters::class)
@@ -109,4 +132,5 @@ abstract class OrbitDatabase : RoomDatabase() {
     abstract fun actionLogDao(): ActionLogDao
     abstract fun notificationDao(): NotificationDao
     abstract fun routineDao(): RoutineDao
+    abstract fun userMemoryDao(): UserMemoryDao
 }
