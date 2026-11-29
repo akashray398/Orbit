@@ -158,7 +158,7 @@ fun ChatScreen(
 
     // Status Subtitle
     val statusText = when (val state = uiState.agentState) {
-        is AgentState.Idle -> if (isSpeaking) "Speaking..." else "Ready"
+        is AgentState.Idle -> if (isSpeaking) "Speaking... (Tap to interrupt)" else "Ready"
         is AgentState.Listening -> "Listening..."
         is AgentState.Thinking -> "Thinking..."
         is AgentState.Acting -> state.toolLabel
@@ -254,7 +254,7 @@ fun ChatScreen(
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier.clickable {
-                                        if (isSpeaking) viewModel.stopSpeaking()
+                                        handleMicClick()
                                     }
                                 ) {
                                     if (!isEmpty) {

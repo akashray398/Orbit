@@ -9,6 +9,7 @@ import com.orbit.app.core.tools.CancelReminderTool
 import com.orbit.app.core.tools.CompleteTaskTool
 import com.orbit.app.core.tools.CreateNoteTool
 import com.orbit.app.core.tools.CreateReminderTool
+import com.orbit.app.core.tools.CreateVoiceNoteTool
 import com.orbit.app.core.tools.ExecuteMacroRoutineTool
 import com.orbit.app.core.tools.FilterNotificationSpamTool
 import com.orbit.app.core.tools.GetDailyBriefingTool
@@ -150,4 +151,8 @@ abstract class ToolsModule {
     @Binds
     @IntoSet
     abstract fun bindPlayMusicTool(tool: PlayMusicTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindCreateVoiceNoteTool(tool: CreateVoiceNoteTool): Tool
 }

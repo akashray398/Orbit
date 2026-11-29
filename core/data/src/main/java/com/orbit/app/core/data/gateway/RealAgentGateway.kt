@@ -235,6 +235,10 @@ class RealAgentGateway @Inject constructor(
         val lower = userText.lowercase()
 
         val (toolName, toolArgsJson) = when {
+            lower.contains("voice note") || lower.contains("record note") || lower.contains("audio note") || lower.contains("save idea") -> {
+                val spoken = userText.replace(Regex("(?i)voice note|record note|audio note|save idea"), "").trim().ifEmpty { userText }
+                Pair("create_voice_note", "{\"spokenText\":\"$spoken\"}")
+            }
             lower.contains("play") || lower.contains("spotify") || lower.contains("song") -> {
                 val songName = userText.replace(Regex("(?i)play|on spotify|spotify|song"), "").trim().ifEmpty { "Believer" }
                 Pair("play_music", "{\"songName\":\"$songName\",\"targetApp\":\"SPOTIFY\"}")
