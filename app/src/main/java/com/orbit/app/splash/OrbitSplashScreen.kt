@@ -2,8 +2,8 @@ package com.orbit.app.splash
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -56,10 +56,10 @@ fun OrbitSplashScreen(
     val infiniteTransition = rememberOrbitInfiniteTransition(label = "SplashOrbLevitation")
 
     val floatOffsetY by infiniteTransition.animateFloat(
-        initialValue = -10f,
-        targetValue = 10f,
+        initialValue = -12f,
+        targetValue = 12f,
         animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = OrbitMotionTokens.EasingLinear),
+            animation = tween(2200, easing = OrbitMotionTokens.EasingLinear),
             repeatMode = RepeatMode.Reverse
         ),
         label = "orbLevitation"
@@ -91,7 +91,7 @@ fun OrbitSplashScreen(
                             scaleY = scaleAnim.value
                         }
                 ) {
-                    // Floating 3D Metallic Amber Planet Sphere
+                    // Large 180dp Floating 3D Metallic Multi-Color Planet Sphere
                     Box(
                         modifier = Modifier.graphicsLayer {
                             translationY = floatOffsetY
@@ -99,11 +99,11 @@ fun OrbitSplashScreen(
                     ) {
                         AgentOrb(
                             state = AgentState.Idle,
-                            size = 150.dp
+                            size = 180.dp
                         )
                     }
 
-                    Spacer(modifier = Modifier.height(32.dp))
+                    Spacer(modifier = Modifier.height(28.dp))
 
                     // Gradient Brand Title "ORBIT"
                     Text(
@@ -111,24 +111,31 @@ fun OrbitSplashScreen(
                         style = MaterialTheme.typography.displayLarge.copy(
                             fontFamily = DisplayFontFamily,
                             fontWeight = FontWeight.Bold,
-                            fontSize = 44.sp,
+                            fontSize = 46.sp,
                             letterSpacing = 6.sp,
                             brush = Brush.linearGradient(
-                                colors = listOf(Color(0xFFFFAA00), Color(0xFFFF5500), Color(0xFFFF8800))
+                                colors = listOf(Color(0xFFFFCC00), Color(0xFFFF5500), Color(0xFFFFAA00))
                             )
                         )
                     )
 
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    Text(
-                        text = "Personal AI Agent",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 2.sp
-                        ),
-                        color = Color(0xFFFF8800)
-                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(Color(0x33FF5500))
+                            .padding(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Text(
+                            text = "Personal AI Agent",
+                            style = MaterialTheme.typography.labelLarge.copy(
+                                fontWeight = FontWeight.Bold,
+                                letterSpacing = 2.sp
+                            ),
+                            color = Color(0xFFFF8800)
+                        )
+                    }
 
                     Spacer(modifier = Modifier.height(28.dp))
 
@@ -151,7 +158,7 @@ fun OrbitSplashScreen(
                             Text(
                                 text = "Execute alarms, reminders, notes, tasks, calls, and notifications hands-free with voice AI commands.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = Color(0xFFE2E8F0),
                                 textAlign = TextAlign.Center,
                                 lineHeight = 20.sp
                             )

@@ -14,14 +14,17 @@ import com.orbit.app.core.tools.FilterNotificationSpamTool
 import com.orbit.app.core.tools.GetDailyBriefingTool
 import com.orbit.app.core.tools.GetDeviceStatusTool
 import com.orbit.app.core.tools.GetUpcomingEventsTool
+import com.orbit.app.core.tools.GetWeatherTool
 import com.orbit.app.core.tools.ListTasksTool
 import com.orbit.app.core.tools.MakeCallTool
 import com.orbit.app.core.tools.OpenAppTool
 import com.orbit.app.core.tools.PersonalCoachTool
+import com.orbit.app.core.tools.PlayMusicTool
 import com.orbit.app.core.tools.ReadNoteTool
 import com.orbit.app.core.tools.RecallMemoriesTool
 import com.orbit.app.core.tools.RememberFactTool
 import com.orbit.app.core.tools.SearchNotesTool
+import com.orbit.app.core.tools.SearchWebTool
 import com.orbit.app.core.tools.SetAlarmTool
 import com.orbit.app.core.tools.SetDoNotDisturbTool
 import com.orbit.app.core.tools.SetTimerTool
@@ -135,4 +138,16 @@ abstract class ToolsModule {
     @Binds
     @IntoSet
     abstract fun bindRecallMemoriesTool(tool: RecallMemoriesTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindSearchWebTool(tool: SearchWebTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindGetWeatherTool(tool: GetWeatherTool): Tool
+
+    @Binds
+    @IntoSet
+    abstract fun bindPlayMusicTool(tool: PlayMusicTool): Tool
 }

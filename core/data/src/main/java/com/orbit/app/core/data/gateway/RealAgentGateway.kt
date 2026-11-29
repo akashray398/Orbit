@@ -235,6 +235,18 @@ class RealAgentGateway @Inject constructor(
         val lower = userText.lowercase()
 
         val (toolName, toolArgsJson) = when {
+            lower.contains("play") || lower.contains("spotify") || lower.contains("song") -> {
+                val songName = userText.replace(Regex("(?i)play|on spotify|spotify|song"), "").trim().ifEmpty { "Believer" }
+                Pair("play_music", "{\"songName\":\"$songName\",\"targetApp\":\"SPOTIFY\"}")
+            }
+            lower.contains("weather") || lower.contains("temperature") -> {
+                val location = userText.replace(Regex("(?i)what's the weather like in|weather in|weather for|temperature in|weather"), "").trim().ifEmpty { "Mumbai" }
+                Pair("get_weather", "{\"location\":\"$location\"}")
+            }
+            lower.contains("search web") || lower.contains("google search") || lower.contains("search the web for") -> {
+                val query = userText.replace(Regex("(?i)search the web for|search web for|google search|search web"), "").trim().ifEmpty { "Android Development" }
+                Pair("search_web", "{\"query\":\"$query\"}")
+            }
             lower.contains("alarm") -> {
                 val (hour, minute) = parseHourAndMinute(userText)
                 Pair("set_alarm", "{\"hour\":$hour,\"minute\":$minute,\"label\":\"Orbit Alarm\"}")
@@ -268,9 +280,6 @@ class RealAgentGateway @Inject constructor(
             lower.contains("youtube") || lower.contains("video") -> {
                 Pair("open_app", "{\"target\":\"YOUTUBE\"}")
             }
-            lower.contains("spotify") || lower.contains("music") -> {
-                Pair("open_app", "{\"target\":\"SPOTIFY\"}")
-            }
             lower.contains("calculator") || lower.contains("calculate") -> {
                 Pair("open_app", "{\"target\":\"CALCULATOR\"}")
             }
@@ -287,11 +296,19 @@ class RealAgentGateway @Inject constructor(
                 Pair("open_app", "{\"target\":\"SETTINGS\"}")
             }
             lower.contains("status") || lower.contains("battery") -> Pair("get_device_status", "{}")
-            lower.contains("remember that") || lower.contains("remember i") || lower.contains("remember my") || lower.contains("save memory") -> {
-                val fact = userText.replace(Regex("(?i)remember that|remember i|remember my|remember|save memory"), "").trim().ifEmpty { "Personal preference" }
-                Pair("remember_fact", "{\"keyConcept\":\"Personal Fact\",\"factText\":\"$fact\",\"category\":\"PERSONAL\"}")
+            lower.contains("remember that") || lower.contains("remember i") || lower.contains("remember my") || lower.contains("save memory") || lower.contains("remember") -> {
+                val fact = userText.replaceFirst(Regex("(?i)^(remember that|remember i|remember my|remember|save memory|note that)\\s*"), "").trim()
+                val concept = when {
+                    lower.contains("exam") -> "Exam Date"
+                    lower.contains("interview") -> "Interview Goal"
+                    lower.contains("workout") || lower.contains("exercise") -> "Workout Preference"
+                    lower.contains("study") -> "Study Habit"
+                    else -> "Personal Fact"
+                }
+                val safeFact = if (fact.isBlank()) userText else fact
+                Pair("remember_fact", "{\"keyConcept\":\"$concept\",\"factText\":\"$safeFact\",\"category\":\"PERSONAL\"}")
             }
-            lower.contains("remember") || lower.contains("recall") || lower.contains("what do you remember") || lower.contains("memory vault") -> {
+            lower.contains("recall") || lower.contains("what do you remember") || lower.contains("memory vault") -> {
                 Pair("recall_memories", "{\"query\":\"\"}")
             }
             lower.contains("spam") || lower.contains("promo") || lower.contains("urgent") || lower.contains("filter notification") -> {
