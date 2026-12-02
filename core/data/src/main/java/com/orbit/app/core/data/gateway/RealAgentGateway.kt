@@ -1,5 +1,6 @@
 package com.orbit.app.core.data.gateway
 
+import com.orbit.app.core.data.engine.SelfHealingAgentEngine
 import com.orbit.app.core.domain.model.ActionStatus
 import com.orbit.app.core.domain.model.AgentEvent
 import com.orbit.app.core.domain.model.AgentState
@@ -42,7 +43,8 @@ class RealAgentGateway @Inject constructor(
     private val agentSettingsRepository: AgentSettingsRepository,
     private val confirmationGate: ConfirmationGate,
     private val contextBuilder: ConversationContextBuilder,
-    private val sanitizer: ToolResultSanitizer
+    private val sanitizer: ToolResultSanitizer,
+    private val selfHealingEngine: SelfHealingAgentEngine
 ) : AgentGateway {
 
     private val blocklistKeywords = listOf("bank", "upi", "wallet", "password", "pin", "credential", "paytm", "gpay")
@@ -182,11 +184,10 @@ class RealAgentGateway @Inject constructor(
 
                 val ctx = ToolContext(messageId = UUID.randomUUID().toString())
                 val rawResult = withTimeoutOrNull(15000L) {
-                    try {
+                    val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
                         tool.execute(toolArgs, ctx)
-                    } catch (e: Exception) {
-                        ToolResult.Failure(ToolError.Unknown(e.message ?: "Execution failed"), e.message ?: "Execution error")
                     }
+                    report.finalResult
                 } ?: ToolResult.Failure(ToolError.Timeout, "Tool execution timed out")
 
                 val sanitizedResult = sanitizer.sanitize(rawResult)
@@ -363,11 +364,10 @@ class RealAgentGateway @Inject constructor(
                 val actionLogId = (logRes as? com.orbit.app.core.domain.result.Result.Success)?.data?.id
 
                 val ctx = ToolContext(messageId = UUID.randomUUID().toString())
-                val res = try {
+                val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
                     tool.execute(toolArgs, ctx)
-                } catch (e: Exception) {
-                    ToolResult.Failure(ToolError.Unknown(e.message ?: "Failed"), e.message ?: "Error")
                 }
+                val res = report.finalResult
 
                 val (status, summary) = when (res) {
                     is ToolResult.Success -> Triple(ActionStatus.Success, res.summary, res.undoPayload)

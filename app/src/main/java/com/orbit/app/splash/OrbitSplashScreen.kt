@@ -42,7 +42,7 @@ import com.orbit.app.core.domain.model.AgentState
 import kotlinx.coroutines.delay
 
 /**
- * Executive Single Splash Screen featuring a 3D metallic glowing planet sphere,
+ * Executive Single Splash Screen featuring a 200dp Translucent 3D Glass Planet Sphere,
  * scale-and-fade brand wordmark, glowing progress indicator, and frosted glass card.
  */
 @Composable
@@ -91,7 +91,7 @@ fun OrbitSplashScreen(
                             scaleY = scaleAnim.value
                         }
                 ) {
-                    // Large 180dp Floating 3D Metallic Multi-Color Planet Sphere
+                    // Large 200dp Floating Translucent 3D Glass Planet Sphere
                     Box(
                         modifier = Modifier.graphicsLayer {
                             translationY = floatOffsetY
@@ -99,7 +99,8 @@ fun OrbitSplashScreen(
                     ) {
                         AgentOrb(
                             state = AgentState.Idle,
-                            size = 180.dp
+                            size = 200.dp,
+                            useTransparentGlassTheme = true
                         )
                     }
 

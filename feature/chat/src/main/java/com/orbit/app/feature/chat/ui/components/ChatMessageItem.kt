@@ -125,24 +125,42 @@ fun ChatMessageItem(
                         .padding(start = 48.dp, end = 4.dp),
                     contentAlignment = Alignment.CenterEnd
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .clip(OrbitTheme.shapes.medium)
-                            .background(OrbitTheme.colors.primaryGradient)
-                            .combinedClickable(
-                                onClick = {},
-                                onLongClick = {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    showMenu = true
-                                }
+                    Column(horizontalAlignment = Alignment.End) {
+                        if (message.privacyRedactedCount > 0) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(bottom = 4.dp)
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(Color(0x3310B981))
+                                    .padding(horizontal = 10.dp, vertical = 4.dp)
+                            ) {
+                                Text(
+                                    text = "🔒 Privacy Shield: ${message.privacyRedactedCount} Sensitive Entities Anonymized",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = Color(0xFF10B981)
+                                )
+                            }
+                        }
+
+                        Box(
+                            modifier = Modifier
+                                .clip(OrbitTheme.shapes.medium)
+                                .background(OrbitTheme.colors.primaryGradient)
+                                .combinedClickable(
+                                    onClick = {},
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        showMenu = true
+                                    }
+                                )
+                                .padding(horizontal = 16.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = message.content,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color.White
                             )
-                            .padding(horizontal = 16.dp, vertical = 12.dp)
-                    ) {
-                        Text(
-                            text = message.content,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White
-                        )
+                        }
                     }
 
                     DropdownMenu(

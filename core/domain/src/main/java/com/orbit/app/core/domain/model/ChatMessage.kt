@@ -20,5 +20,7 @@ data class ChatMessage(
     val content: String,
     val timestamp: Long = System.currentTimeMillis(),
     val status: ChatMessageStatus = ChatMessageStatus.Complete,
-    val actionToolLabel: String? = null
+    val actionToolLabel: String? = null,
+    val privacyRedactedCount: Int = 0,
+    val privacyTypes: List<String> = emptyList()
 )

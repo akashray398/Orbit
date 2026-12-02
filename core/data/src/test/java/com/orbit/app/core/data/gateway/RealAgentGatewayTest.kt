@@ -1,5 +1,6 @@
 package com.orbit.app.core.data.gateway
 
+import com.orbit.app.core.data.engine.SelfHealingAgentEngine
 import com.orbit.app.core.data.network.FakeLlmClient
 import com.orbit.app.core.data.repository.InMemoryChatRepositoryImpl
 import com.orbit.app.core.domain.model.AgentEvent
@@ -33,6 +34,7 @@ class RealAgentGatewayTest {
     private val fakeConfirmationGate = FakeConfirmationGate(ConfirmationDecision.Approved)
     private val contextBuilder = ConversationContextBuilder()
     private val sanitizer = ToolResultSanitizer()
+    private val selfHealingEngine = SelfHealingAgentEngine()
 
     private val fakeActionLogRepo = object : ActionLogRepository {
         override val timeline: Flow<List<com.orbit.app.core.domain.model.ActionLog>> = flowOf(emptyList())
@@ -65,7 +67,8 @@ class RealAgentGatewayTest {
             agentSettingsRepository = fakeAgentSettingsRepo,
             confirmationGate = fakeConfirmationGate,
             contextBuilder = contextBuilder,
-            sanitizer = sanitizer
+            sanitizer = sanitizer,
+            selfHealingEngine = selfHealingEngine
         )
 
         val events = gateway.send("Hello Orbit").toList()

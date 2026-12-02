@@ -26,6 +26,7 @@ import com.orbit.app.core.domain.repository.VoiceInputController
 import com.orbit.app.core.domain.repository.VoiceSettingsRepository
 import com.orbit.app.core.domain.usecase.PendingConfirmation
 import com.orbit.app.core.domain.usecase.PendingConfirmationSource
+import com.orbit.app.core.domain.usecase.PrivacySanitizer
 import com.orbit.app.core.domain.usecase.UiConfirmationGate
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -83,6 +84,7 @@ class ChatViewModel @Inject constructor(
     private val voiceSettingsRepository: VoiceSettingsRepository,
     val confirmationSource: PendingConfirmationSource,
     val confirmationGate: UiConfirmationGate,
+    private val privacySanitizer: PrivacySanitizer,
     private val dispatchers: DispatcherProvider
 ) : ViewModel() {
 
@@ -366,16 +368,20 @@ class ChatViewModel @Inject constructor(
         stopSpeaking()
         _uiState.update { it.copy(inputText = "") }
 
+        val sanitizeRes = privacySanitizer.sanitize(trimmed)
+
         viewModelScope.launch(dispatchers.io) {
             val userMsg = ChatMessage(
                 id = UUID.randomUUID().toString(),
                 role = ChatMessageRole.User,
-                content = trimmed,
-                status = ChatMessageStatus.Complete
+                content = sanitizeRes.cleanText,
+                status = ChatMessageStatus.Complete,
+                privacyRedactedCount = sanitizeRes.redactedCount,
+                privacyTypes = sanitizeRes.detectedTypes
             )
             chatRepository.addMessage(userMsg)
 
-            startAgentStream(trimmed)
+            startAgentStream(sanitizeRes.cleanText)
         }
     }
 

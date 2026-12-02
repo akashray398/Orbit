@@ -28,8 +28,8 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * AgentOrb - High-Impact Interactive 3D Metallic Planet Sphere.
- * Rendered with multi-color gradient shading, specular glints, dual rotating 3D orbital rings,
+ * AgentOrb - High-Impact Interactive 3D Metallic & Transparent Glass Planet Sphere.
+ * Supports translucent glass shading, multi-color gradient shifts, dual/triple 3D orbital rings,
  * and orbiting satellite glow particles.
  */
 @Composable
@@ -38,6 +38,7 @@ fun AgentOrb(
     modifier: Modifier = Modifier,
     amplitude: Float = 0f,
     size: Dp = 180.dp,
+    useTransparentGlassTheme: Boolean = false,
     contentDescriptionText: String? = "Agent Orb"
 ) {
     val reducedMotion = LocalOrbitMotion.current.reducedMotion
@@ -68,7 +69,7 @@ fun AgentOrb(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(if (reducedMotion) 0 else 4000, easing = OrbitMotionTokens.EasingLinear),
+            animation = tween(if (reducedMotion) 0 else 3800, easing = OrbitMotionTokens.EasingLinear),
             repeatMode = androidx.compose.animation.core.RepeatMode.Restart
         ),
         label = "orbitAngle1"
@@ -78,7 +79,7 @@ fun AgentOrb(
         initialValue = 360f,
         targetValue = 0f,
         animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = tween(if (reducedMotion) 0 else 6000, easing = OrbitMotionTokens.EasingLinear),
+            animation = tween(if (reducedMotion) 0 else 5400, easing = OrbitMotionTokens.EasingLinear),
             repeatMode = androidx.compose.animation.core.RepeatMode.Restart
         ),
         label = "orbitAngle2"
@@ -114,26 +115,30 @@ fun AgentOrb(
             // 1. Multi-Color Radial Ambient Aura Glow
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(color1.copy(alpha = 0.45f), color2.copy(alpha = 0.2f), Color.Transparent),
+                    colors = listOf(
+                        color1.copy(alpha = if (useTransparentGlassTheme) 0.55f else 0.45f),
+                        color2.copy(alpha = if (useTransparentGlassTheme) 0.25f else 0.20f),
+                        Color.Transparent
+                    ),
                     center = center,
-                    radius = activeRadius * 1.8f
+                    radius = activeRadius * 1.9f
                 ),
-                radius = activeRadius * 1.8f,
+                radius = activeRadius * 1.9f,
                 center = center
             )
 
-            // 2. Dual Rotating 3D Orbital Rings
+            // 2. Multi-Layer Rotating 3D Glass Orbital Rings
             rotate(degrees = orbitAngle1, pivot = center) {
                 drawArc(
                     brush = Brush.sweepGradient(
                         listOf(color1, Color(0xFF00E5FF), color2, Color.Transparent, color1)
                     ),
                     startAngle = 0f,
-                    sweepAngle = 260f,
+                    sweepAngle = 270f,
                     useCenter = false,
-                    topLeft = Offset(center.x - activeRadius * 1.35f, center.y - activeRadius * 0.75f),
-                    size = Size(activeRadius * 2.7f, activeRadius * 1.5f),
-                    style = Stroke(width = 2.5.dp.toPx())
+                    topLeft = Offset(center.x - activeRadius * 1.4f, center.y - activeRadius * 0.8f),
+                    size = Size(activeRadius * 2.8f, activeRadius * 1.6f),
+                    style = Stroke(width = 3.dp.toPx())
                 )
             }
 
@@ -143,28 +148,43 @@ fun AgentOrb(
                         listOf(color2, Color(0xFFFFDD66), color1, Color.Transparent, color2)
                     ),
                     startAngle = 180f,
-                    sweepAngle = 220f,
+                    sweepAngle = 240f,
                     useCenter = false,
-                    topLeft = Offset(center.x - activeRadius * 0.75f, center.y - activeRadius * 1.35f),
-                    size = Size(activeRadius * 1.5f, activeRadius * 2.7f),
-                    style = Stroke(width = 2.0.dp.toPx())
+                    topLeft = Offset(center.x - activeRadius * 0.8f, center.y - activeRadius * 1.4f),
+                    size = Size(activeRadius * 1.6f, activeRadius * 2.8f),
+                    style = Stroke(width = 2.5.dp.toPx())
                 )
             }
 
-            // 3. 3D Spherical Metallic Body with Multi-Color Shading
+            // 3. 3D Spherical Body (Translucent Glass Shading or Solid Metallic)
             val lightSourceOffset = Offset(center.x - activeRadius * 0.38f, center.y - activeRadius * 0.38f)
-            val sphereBrush = Brush.radialGradient(
-                colors = listOf(
-                    Color(0xFFFFFFFF), // Specular light highlight point
-                    Color(0xFFFFEEAA), // Gold secondary highlight
-                    color1,            // Flame Amber
-                    color2,            // Ruby Magenta
-                    Color(0xFF380802), // Shaded shadow core
-                    Color(0xFF100200)
-                ),
-                center = lightSourceOffset,
-                radius = activeRadius * 1.4f
-            )
+            val sphereBrush = if (useTransparentGlassTheme) {
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xEEFFFFFF), // Specular light highlight point
+                        Color(0xAAFFDD88), // Translucent Gold
+                        color1.copy(alpha = 0.75f), // Translucent Flame Amber
+                        color2.copy(alpha = 0.55f), // Translucent Ruby
+                        Color(0x33380802), // Dark shaded glass shadow core
+                        Color(0x10100200)
+                    ),
+                    center = lightSourceOffset,
+                    radius = activeRadius * 1.4f
+                )
+            } else {
+                Brush.radialGradient(
+                    colors = listOf(
+                        Color(0xFFFFFFFF),
+                        Color(0xFFFFEEAA),
+                        color1,
+                        color2,
+                        Color(0xFF380802),
+                        Color(0xFF100200)
+                    ),
+                    center = lightSourceOffset,
+                    radius = activeRadius * 1.4f
+                )
+            }
 
             drawCircle(brush = sphereBrush, radius = activeRadius, center = center)
 
@@ -172,32 +192,32 @@ fun AgentOrb(
             val glintOffset = Offset(center.x - activeRadius * 0.30f, center.y - activeRadius * 0.30f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color.White.copy(alpha = 0.85f), Color.Transparent),
+                    colors = listOf(Color.White.copy(alpha = 0.90f), Color.Transparent),
                     center = glintOffset,
-                    radius = activeRadius * 0.4f
+                    radius = activeRadius * 0.42f
                 ),
-                radius = activeRadius * 0.4f,
+                radius = activeRadius * 0.42f,
                 center = glintOffset
             )
 
             // 5. Orbiting Satellite Glow Particles
             val rad1 = Math.toRadians(orbitAngle1.toDouble())
-            val sat1X = center.x + activeRadius * 1.35f * cos(rad1).toFloat()
-            val sat1Y = center.y + activeRadius * 0.75f * sin(rad1).toFloat()
+            val sat1X = center.x + activeRadius * 1.4f * cos(rad1).toFloat()
+            val sat1Y = center.y + activeRadius * 0.8f * sin(rad1).toFloat()
 
             drawCircle(
                 color = Color(0xFFFFEE88),
-                radius = 4.dp.toPx(),
+                radius = 5.dp.toPx(),
                 center = Offset(sat1X, sat1Y)
             )
 
             val rad2 = Math.toRadians((orbitAngle2 + 90).toDouble())
-            val sat2X = center.x + activeRadius * 0.75f * cos(rad2).toFloat()
-            val sat2Y = center.y + activeRadius * 1.35f * sin(rad2).toFloat()
+            val sat2X = center.x + activeRadius * 0.8f * cos(rad2).toFloat()
+            val sat2Y = center.y + activeRadius * 1.4f * sin(rad2).toFloat()
 
             drawCircle(
                 color = Color(0xFF00E5FF),
-                radius = 3.dp.toPx(),
+                radius = 4.dp.toPx(),
                 center = Offset(sat2X, sat2Y)
             )
         }
