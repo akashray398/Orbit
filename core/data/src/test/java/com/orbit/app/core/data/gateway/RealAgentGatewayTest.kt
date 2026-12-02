@@ -1,6 +1,7 @@
 package com.orbit.app.core.data.gateway
 
 import com.orbit.app.core.data.engine.SelfHealingAgentEngine
+import com.orbit.app.core.data.engine.UniversalUndoEngine
 import com.orbit.app.core.data.network.FakeLlmClient
 import com.orbit.app.core.data.repository.InMemoryChatRepositoryImpl
 import com.orbit.app.core.domain.model.AgentEvent
@@ -57,6 +58,8 @@ class RealAgentGatewayTest {
         override suspend fun setRetentionDays(days: Int) {}
     }
 
+    private val universalUndoEngine = UniversalUndoEngine(fakeActionLogRepo, toolRegistry)
+
     @Test
     fun agentGateway_executes_simple_text_streaming_flow() = runTest {
         val gateway = RealAgentGateway(
@@ -68,7 +71,8 @@ class RealAgentGatewayTest {
             confirmationGate = fakeConfirmationGate,
             contextBuilder = contextBuilder,
             sanitizer = sanitizer,
-            selfHealingEngine = selfHealingEngine
+            selfHealingEngine = selfHealingEngine,
+            universalUndoEngine = universalUndoEngine
         )
 
         val events = gateway.send("Hello Orbit").toList()

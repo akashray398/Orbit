@@ -1,6 +1,7 @@
 package com.orbit.app.core.data.gateway
 
 import com.orbit.app.core.data.engine.SelfHealingAgentEngine
+import com.orbit.app.core.data.engine.UniversalUndoEngine
 import com.orbit.app.core.domain.model.ActionStatus
 import com.orbit.app.core.domain.model.AgentEvent
 import com.orbit.app.core.domain.model.AgentState
@@ -44,7 +45,8 @@ class RealAgentGateway @Inject constructor(
     private val confirmationGate: ConfirmationGate,
     private val contextBuilder: ConversationContextBuilder,
     private val sanitizer: ToolResultSanitizer,
-    private val selfHealingEngine: SelfHealingAgentEngine
+    private val selfHealingEngine: SelfHealingAgentEngine,
+    private val universalUndoEngine: UniversalUndoEngine
 ) : AgentGateway {
 
     private val blocklistKeywords = listOf("bank", "upi", "wallet", "password", "pin", "credential", "paytm", "gpay")
@@ -183,12 +185,10 @@ class RealAgentGateway @Inject constructor(
                 val actionLogId = (logRes as? com.orbit.app.core.domain.result.Result.Success)?.data?.id
 
                 val ctx = ToolContext(messageId = UUID.randomUUID().toString())
-                val rawResult = withTimeoutOrNull(15000L) {
-                    val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
-                        tool.execute(toolArgs, ctx)
-                    }
-                    report.finalResult
-                } ?: ToolResult.Failure(ToolError.Timeout, "Tool execution timed out")
+                val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
+                    tool.execute(toolArgs, ctx)
+                }
+                val rawResult = report.finalResult
 
                 val sanitizedResult = sanitizer.sanitize(rawResult)
 
@@ -235,7 +235,17 @@ class RealAgentGateway @Inject constructor(
     private fun runOfflineFallback(userText: String): Flow<AgentEvent> = flow {
         val lower = userText.lowercase()
 
+        var executionSummary: String? = null
+
         val (toolName, toolArgsJson) = when {
+            lower.contains("undo") || lower.contains("rollback") || lower.contains("revert") -> {
+                val undoRes = universalUndoEngine.undoLastAction()
+                executionSummary = when (undoRes) {
+                    is ToolResult.Success -> undoRes.summary
+                    is ToolResult.Failure -> undoRes.message
+                }
+                Pair(null, null)
+            }
             lower.contains("voice note") || lower.contains("record note") || lower.contains("audio note") || lower.contains("save idea") -> {
                 val spoken = userText.replace(Regex("(?i)voice note|record note|audio note|save idea"), "").trim().ifEmpty { userText }
                 Pair("create_voice_note", "{\"spokenText\":\"$spoken\"}")
@@ -347,8 +357,6 @@ class RealAgentGateway @Inject constructor(
             }
             else -> Pair(null, null)
         }
-
-        var executionSummary: String? = null
 
         if (toolName != null && toolArgsJson != null) {
             val tool = toolRegistry.findTool(toolName)
