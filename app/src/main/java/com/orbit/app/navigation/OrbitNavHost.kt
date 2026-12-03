@@ -2,7 +2,10 @@ package com.orbit.app.navigation
 
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.History
@@ -17,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,6 +29,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.orbit.app.core.designsystem.components.GlassCard
 import com.orbit.app.feature.activity.navigation.ActivityRoute
 import com.orbit.app.feature.activity.navigation.activityScreen
 import com.orbit.app.feature.chat.navigation.ChatRoute
@@ -76,56 +81,65 @@ fun OrbitNavHost(
         containerColor = Color.Transparent,
         bottomBar = {
             if (showBottomBar) {
-                NavigationBar(
-                    containerColor = Color(0xF2120805)
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .navigationBarsPadding(),
+                    shape = RoundedCornerShape(32.dp)
                 ) {
-                    val navItemColors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFFFF8800),
-                        selectedTextColor = Color(0xFFFF8800),
-                        unselectedIconColor = Color(0xFFA89F9B),
-                        unselectedTextColor = Color(0xFFA89F9B),
-                        indicatorColor = Color(0x33FF5500)
-                    )
+                    NavigationBar(
+                        containerColor = Color(0xF2120805),
+                        tonalElevation = 0.dp
+                    ) {
+                        val navItemColors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = Color.White,
+                            selectedTextColor = Color(0xFFFF8800),
+                            unselectedIconColor = Color(0xFFA89F9B),
+                            unselectedTextColor = Color(0xFFA89F9B),
+                            indicatorColor = Color(0x33FF5500)
+                        )
 
-                    NavigationBarItem(
-                        selected = currentRoute?.contains("ChatRoute") == true,
-                        onClick = {
-                            navController.navigate(ChatRoute) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Chat") },
-                        label = { Text("Chat") },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.contains("TodayRoute") == true,
-                        onClick = {
-                            navController.navigate(TodayRoute) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(Icons.Default.Today, contentDescription = "Today") },
-                        label = { Text("Today") },
-                        colors = navItemColors
-                    )
-                    NavigationBarItem(
-                        selected = currentRoute?.contains("ActivityRoute") == true,
-                        onClick = {
-                            navController.navigate(ActivityRoute) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = { Icon(Icons.Default.History, contentDescription = "Activity") },
-                        label = { Text("Activity") },
-                        colors = navItemColors
-                    )
+                        NavigationBarItem(
+                            selected = currentRoute?.contains("ChatRoute") == true,
+                            onClick = {
+                                navController.navigate(ChatRoute) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Chat") },
+                            label = { Text("Chat") },
+                            colors = navItemColors
+                        )
+                        NavigationBarItem(
+                            selected = currentRoute?.contains("TodayRoute") == true,
+                            onClick = {
+                                navController.navigate(TodayRoute) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(Icons.Default.Today, contentDescription = "Today") },
+                            label = { Text("Today") },
+                            colors = navItemColors
+                        )
+                        NavigationBarItem(
+                            selected = currentRoute?.contains("ActivityRoute") == true,
+                            onClick = {
+                                navController.navigate(ActivityRoute) {
+                                    popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            icon = { Icon(Icons.Default.History, contentDescription = "Activity") },
+                            label = { Text("Activity") },
+                            colors = navItemColors
+                        )
+                    }
                 }
             }
         }

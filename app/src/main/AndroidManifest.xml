@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <!-- Batch 1 Tools Permissions -->
     <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
@@ -132,7 +135,21 @@
 
         <service
             android:name="com.orbit.app.assistant.QuickAssistService"
-            android:exported="false" />
+            android:foregroundServiceType="microphone|specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Floating AI Assistant overlay" />
+        </service>
+
+        <service
+            android:name="com.orbit.app.assistant.EdgePanelService"
+            android:foregroundServiceType="microphone|specialUse"
+            android:exported="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Sidebar AI Assistant overlay" />
+        </service>
 
         <activity
             android:name="com.orbit.app.assistant.AssistActivity"

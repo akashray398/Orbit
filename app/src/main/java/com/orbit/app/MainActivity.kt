@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
 
+        window.setBackgroundDrawableResource(android.R.color.black)
+
         lifecycleScope.launch {
             roomChatRepository.recoverInterruptedStreams()
         }
