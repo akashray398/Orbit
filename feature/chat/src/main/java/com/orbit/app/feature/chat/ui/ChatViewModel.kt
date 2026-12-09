@@ -413,6 +413,12 @@ class ChatViewModel @Inject constructor(
                             }
                         }
                     }
+                    is AgentEvent.PipelineStepUpdated -> {
+                        chatRepository.updateMessage(agentMsgId) { msg ->
+                            val updatedSteps = msg.pipelineSteps.filterNot { it.id == event.step.id } + event.step
+                            msg.copy(pipelineSteps = updatedSteps)
+                        }
+                    }
                     is AgentEvent.ToolStarted -> {
                         inMemoryTrace.add("ToolStarted: ${event.toolName} -> ${event.describeText}")
                     }

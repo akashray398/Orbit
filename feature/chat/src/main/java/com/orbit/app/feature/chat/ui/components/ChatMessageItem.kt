@@ -200,6 +200,11 @@ fun ChatMessageItem(
                     Spacer(modifier = Modifier.width(10.dp))
 
                     Column {
+                        if (message.pipelineSteps.isNotEmpty()) {
+                            AgentPipelineBar(steps = message.pipelineSteps)
+                            Spacer(modifier = Modifier.height(6.dp))
+                        }
+
                         GlassCard(
                             modifier = Modifier
                                 .combinedClickable(

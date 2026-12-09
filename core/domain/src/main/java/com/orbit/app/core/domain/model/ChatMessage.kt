@@ -22,5 +22,6 @@ data class ChatMessage(
     val status: ChatMessageStatus = ChatMessageStatus.Complete,
     val actionToolLabel: String? = null,
     val privacyRedactedCount: Int = 0,
-    val privacyTypes: List<String> = emptyList()
+    val privacyTypes: List<String> = emptyList(),
+    val pipelineSteps: List<PipelineStep> = emptyList()
 )

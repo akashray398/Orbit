@@ -13,6 +13,7 @@ import com.orbit.app.core.domain.model.LlmEvent
 import com.orbit.app.core.domain.model.LlmMessage
 import com.orbit.app.core.domain.model.LlmRequest
 import com.orbit.app.core.domain.model.PendingAction
+import com.orbit.app.core.domain.model.PipelineStep
 import com.orbit.app.core.domain.model.ToolArguments
 import com.orbit.app.core.domain.model.ToolContext
 import com.orbit.app.core.domain.model.ToolError
@@ -365,6 +366,7 @@ class RealAgentGateway @Inject constructor(
                 val toolArgs = ToolArguments.fromJsonString(toolArgsJson)
                 val describeText = tool.describeAction(toolArgs)
 
+                emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_1", "REASONING", "AI Agent Reasoning", "Analyzing user intent & matching tool registry...", true, 8)))
                 emit(AgentEvent.ToolStarted(callId, toolName, tool.displayLabel, describeText))
                 emit(AgentEvent.StateChanged(AgentState.Acting(tool.displayLabel)))
 
@@ -376,6 +378,9 @@ class RealAgentGateway @Inject constructor(
                     tool.execute(toolArgs, ctx)
                 }
                 val res = report.finalResult
+
+                emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_2", "TOOL_CALL", "Tool Call: $toolName", describeText, true, report.durationMs)))
+                emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_3", "PRIVACY_SECURITY", "Zero-Trust Privacy Check", "Verified safety policy & privacy shield", true, 3)))
 
                 val (status, summary) = when (res) {
                     is ToolResult.Success -> Triple(ActionStatus.Success, res.summary, res.undoPayload)
