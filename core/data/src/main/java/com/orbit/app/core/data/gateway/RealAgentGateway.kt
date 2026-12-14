@@ -33,7 +33,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -275,9 +277,23 @@ class RealAgentGateway @Inject constructor(
                 Pair("set_timer", "{\"durationSeconds\":600,\"label\":\"Orbit Timer\"}")
             }
             lower.contains("remind") -> {
-                val title = userText.replace(Regex("(?i)remind me to|remind me|set reminder for"), "").trim().ifEmpty { "Orbit Reminder" }
-                val futureIso = "2025-11-12T18:00:00"
-                Pair("create_reminder", "{\"title\":\"$title\",\"triggerAt\":\"$futureIso\"}")
+                val (hour, minute) = parseHourAndMinute(userText)
+                val title = userText
+                    .replace(Regex("(?i)remind me to|remind me|set reminder for|at \\d{1,2}(:\\d{2})?\\s*(am|pm)?|for \\d{1,2}(:\\d{2})?\\s*(am|pm)?"), "")
+                    .trim()
+                    .ifEmpty { "Drink Water" }
+
+                val cal = Calendar.getInstance()
+                cal.set(Calendar.HOUR_OF_DAY, hour)
+                cal.set(Calendar.MINUTE, minute)
+                cal.set(Calendar.SECOND, 0)
+
+                if (cal.timeInMillis <= System.currentTimeMillis()) {
+                    cal.add(Calendar.DAY_OF_YEAR, 1)
+                }
+
+                val isoStr = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(cal.time)
+                Pair("create_reminder", "{\"title\":\"$title\",\"triggerAt\":\"$isoStr\"}")
             }
             lower.contains("time") -> Pair("get_current_time", "{}")
             lower.contains("note") -> {

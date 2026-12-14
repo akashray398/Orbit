@@ -99,14 +99,19 @@ class ReminderReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(channel)
         }
 
+        val isWater = title.contains("water", ignoreCase = true) || category.equals("WATER", ignoreCase = true)
+
+        val notificationTitle = if (isWater) "🌊 Orbit Water Hydration Reminder: $title" else "⏰ Orbit — $title"
+
         // Contextual Message per category
-        val contextualMessage = when (category.uppercase()) {
-            "HEALTH" -> "Good morning! Time for your wellness routine. Hydrate with water and stay active today."
-            "STUDY" -> "Study session time! Focus on mastering your core technical concepts today."
-            "PROJECT" -> "Orbit AI Project Development block is here! Build awesome hands-on Android code."
-            "AI_LEARNING" -> "Your GenAI insight session is here! Explore something new and expand your knowledge."
-            "REVIEW" -> "Evening reflection time! Celebrate your progress today and prepare for a restful sleep."
-            else -> "It's time! Your scheduled routine for '$title' is happening now."
+        val contextualMessage = when {
+            isWater -> "Good time for a hydration check! Drink 500ml of fresh water now to stay energized, focused, and healthy."
+            category.equals("HEALTH", ignoreCase = true) -> "Good morning! Time for your wellness routine. Hydrate with water and stay active today."
+            category.equals("STUDY", ignoreCase = true) -> "Study session time! Focus on mastering your core technical concepts today."
+            category.equals("PROJECT", ignoreCase = true) -> "Orbit AI Project Development block is here! Build awesome hands-on Android code."
+            category.equals("AI_LEARNING", ignoreCase = true) -> "Your GenAI insight session is here! Explore something new and expand your knowledge."
+            category.equals("REVIEW", ignoreCase = true) -> "Evening reflection time! Celebrate your progress today and prepare for a restful sleep."
+            else -> "It's time! Your scheduled reminder for '$title' is happening now inside Orbit."
         }
 
         val openAppIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
@@ -147,12 +152,12 @@ class ReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("⏰ Orbit — $title")
+            .setContentTitle(notificationTitle)
             .setContentText(contextualMessage)
             .setStyle(NotificationCompat.BigTextStyle().bigText(contextualMessage))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
-            .setColor(Color.parseColor("#FF5500"))
+            .setColor(if (isWater) Color.parseColor("#00E5FF") else Color.parseColor("#FF5500"))
             .setContentIntent(openPendingIntent)
             .setVibrate(longArrayOf(0, 250, 150, 250))
             .setAutoCancel(true)
