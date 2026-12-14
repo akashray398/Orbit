@@ -35,12 +35,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.orbit.app.core.designsystem.components.GlassCard
 import com.orbit.app.core.designsystem.components.OrbitBackground
-import com.orbit.app.core.designsystem.theme.OrbitTheme
 import com.orbit.app.core.domain.model.ActionLog
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -71,10 +71,10 @@ fun ActivityScreen(
                     .fillMaxWidth()
                     .padding(24.dp)
             ) {
-                Text(selectedLog.toolName, style = MaterialTheme.typography.titleLarge)
+                Text(selectedLog.toolName, style = MaterialTheme.typography.titleLarge, color = Color(0xFFFF8800), fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("Status: ${selectedLog.status.name}", style = MaterialTheme.typography.labelSmall)
-                Text("Result: ${selectedLog.resultSummary}", style = MaterialTheme.typography.bodyMedium)
+                Text("Status: ${selectedLog.status.name}", style = MaterialTheme.typography.labelSmall, color = Color(0xFF10B981))
+                Text("Result: ${selectedLog.resultSummary}", style = MaterialTheme.typography.bodyMedium, color = Color.White)
                 Spacer(modifier = Modifier.height(16.dp))
 
                 if (selectedLog.undoPayloadJson != null && selectedLog.status.name != "Undone") {
@@ -85,7 +85,7 @@ fun ActivityScreen(
                         },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Undo Action")
+                        Text("↩️ Undo Action")
                     }
                 }
             }
@@ -99,10 +99,10 @@ fun ActivityScreen(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             topBar = {
                 TopAppBar(
-                    title = { Text("Agent Activity Timeline") },
+                    title = { Text("Agent Activity Timeline", color = Color.White, fontWeight = FontWeight.Bold) },
                     navigationIcon = {
                         IconButton(onClick = onBackClick) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                         }
                     },
                     windowInsets = WindowInsets(0, 0, 0, 0),
@@ -155,11 +155,11 @@ private fun ActionLogItem(
     onClick: () -> Unit
 ) {
     val statusColor = when (log.status.name) {
-        "Success" -> OrbitTheme.colors.glowPrimary
-        "Failed" -> OrbitTheme.colors.danger
-        "Denied" -> OrbitTheme.colors.warning
-        "Undone" -> MaterialTheme.colorScheme.onSurfaceVariant
-        else -> MaterialTheme.colorScheme.primary
+        "Success" -> Color(0xFF10B981)
+        "Failed" -> Color(0xFFEF4444)
+        "Denied" -> Color(0xFFFF8800)
+        "Undone" -> Color(0xFFA89F9B)
+        else -> Color(0xFFFF5500)
     }
 
     GlassCard(
@@ -174,11 +174,26 @@ private fun ActionLogItem(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(log.toolName, style = MaterialTheme.typography.titleMedium)
-                Text(log.resultSummary, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    text = log.toolName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = Color(0xFFFF8800),
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = log.resultSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(log.status.name, style = MaterialTheme.typography.labelSmall, color = statusColor)
+            Text(
+                text = log.status.name,
+                style = MaterialTheme.typography.labelSmall,
+                color = statusColor,
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }

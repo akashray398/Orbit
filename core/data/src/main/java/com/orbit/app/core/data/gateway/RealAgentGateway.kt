@@ -257,7 +257,10 @@ class RealAgentGateway @Inject constructor(
                 Pair("play_music", "{\"songName\":\"$songName\",\"targetApp\":\"SPOTIFY\"}")
             }
             lower.contains("weather") || lower.contains("temperature") -> {
-                val location = userText.replace(Regex("(?i)what's the weather like in|weather in|weather for|temperature in|weather"), "").trim().ifEmpty { "Mumbai" }
+                val location = userText
+                    .replace(Regex("(?i)orbit|what's the|what is the|weather|temperature|like in|like|today's|today|forecast|in|for"), "")
+                    .trim()
+                    .ifEmpty { "Mumbai" }
                 Pair("get_weather", "{\"location\":\"$location\"}")
             }
             lower.contains("search web") || lower.contains("google search") || lower.contains("search the web for") -> {
