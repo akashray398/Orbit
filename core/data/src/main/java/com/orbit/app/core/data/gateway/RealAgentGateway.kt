@@ -25,6 +25,8 @@ import com.orbit.app.core.domain.repository.ChatRepository
 import com.orbit.app.core.domain.repository.LlmClient
 import com.orbit.app.core.domain.repository.ToolRegistry
 import com.orbit.app.core.domain.usecase.ConversationContextBuilder
+import com.orbit.app.core.domain.usecase.SecurityPolicyEnforcer
+import com.orbit.app.core.domain.usecase.SecurityPolicyResult
 import com.orbit.app.core.domain.usecase.ToolResultSanitizer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -47,10 +49,9 @@ class RealAgentGateway @Inject constructor(
     private val contextBuilder: ConversationContextBuilder,
     private val sanitizer: ToolResultSanitizer,
     private val selfHealingEngine: SelfHealingAgentEngine,
-    private val universalUndoEngine: UniversalUndoEngine
+    private val universalUndoEngine: UniversalUndoEngine,
+    private val securityPolicyEnforcer: SecurityPolicyEnforcer
 ) : AgentGateway {
-
-    private val blocklistKeywords = listOf("bank", "upi", "wallet", "password", "pin", "credential", "paytm", "gpay")
 
     override fun send(userText: String): Flow<AgentEvent> = flow {
         emit(AgentEvent.StateChanged(AgentState.Thinking))
@@ -147,17 +148,17 @@ class RealAgentGateway @Inject constructor(
                 emit(AgentEvent.ToolStarted(callId, toolName, tool.displayLabel, describeText))
                 emit(AgentEvent.StateChanged(AgentState.Acting(tool.displayLabel)))
 
-                val isBlocked = blocklistKeywords.any { kw -> argsJson.contains(kw, ignoreCase = true) }
-                if (isBlocked) {
+                val secResult = securityPolicyEnforcer.evaluate(toolName, argsJson, tool.riskLevel)
+                if (secResult is SecurityPolicyResult.Blocked) {
                     val logRes = actionLogRepository.startAction(toolName, argsJson, tool.riskLevel)
                     if (logRes is com.orbit.app.core.domain.result.Result.Success) {
-                        actionLogRepository.finishAction(logRes.data.id, ActionStatus.Denied, "Blocked security policy", null)
+                        actionLogRepository.finishAction(logRes.data.id, ActionStatus.Denied, secResult.reason, null)
                     }
-                    emit(AgentEvent.ToolFinished(callId, ActionStatus.Denied, "Blocked by safety policy"))
+                    emit(AgentEvent.ToolFinished(callId, ActionStatus.Denied, secResult.reason))
                     workingMessages.add(
                         LlmMessage(
                             role = "tool",
-                            content = listOf(ContentPart.ToolResult(callId, "Action blocked by safety policy", isError = true))
+                            content = listOf(ContentPart.ToolResult(callId, secResult.reason, isError = true))
                         )
                     )
                     continue
@@ -370,29 +371,39 @@ class RealAgentGateway @Inject constructor(
                 emit(AgentEvent.ToolStarted(callId, toolName, tool.displayLabel, describeText))
                 emit(AgentEvent.StateChanged(AgentState.Acting(tool.displayLabel)))
 
-                val logRes = actionLogRepository.startAction(toolName, toolArgsJson, tool.riskLevel)
-                val actionLogId = (logRes as? com.orbit.app.core.domain.result.Result.Success)?.data?.id
+                val secResult = securityPolicyEnforcer.evaluate(toolName, toolArgsJson, tool.riskLevel)
+                if (secResult is SecurityPolicyResult.Blocked) {
+                    val logRes = actionLogRepository.startAction(toolName, toolArgsJson, tool.riskLevel)
+                    if (logRes is com.orbit.app.core.domain.result.Result.Success) {
+                        actionLogRepository.finishAction(logRes.data.id, ActionStatus.Denied, secResult.reason, null)
+                    }
+                    emit(AgentEvent.ToolFinished(callId, ActionStatus.Denied, secResult.reason))
+                    executionSummary = secResult.reason
+                } else {
+                    val logRes = actionLogRepository.startAction(toolName, toolArgsJson, tool.riskLevel)
+                    val actionLogId = (logRes as? com.orbit.app.core.domain.result.Result.Success)?.data?.id
 
-                val ctx = ToolContext(messageId = UUID.randomUUID().toString())
-                val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
-                    tool.execute(toolArgs, ctx)
+                    val ctx = ToolContext(messageId = UUID.randomUUID().toString())
+                    val report = selfHealingEngine.executeWithSelfHealing(tool, toolArgs, ctx) {
+                        tool.execute(toolArgs, ctx)
+                    }
+                    val res = report.finalResult
+
+                    emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_2", "TOOL_CALL", "Tool Call: $toolName", describeText, true, report.durationMs)))
+                    emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_3", "PRIVACY_SECURITY", "Zero-Trust Privacy Check", "Verified safety policy & privacy shield", true, 3)))
+
+                    val (status, summary) = when (res) {
+                        is ToolResult.Success -> Triple(ActionStatus.Success, res.summary, res.undoPayload)
+                        is ToolResult.Failure -> Triple(ActionStatus.Failed, res.message, null)
+                    }
+
+                    if (actionLogId != null) {
+                        actionLogRepository.finishAction(actionLogId, status, summary, null)
+                    }
+
+                    executionSummary = summary
+                    emit(AgentEvent.ToolFinished(callId, status, summary))
                 }
-                val res = report.finalResult
-
-                emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_2", "TOOL_CALL", "Tool Call: $toolName", describeText, true, report.durationMs)))
-                emit(AgentEvent.PipelineStepUpdated(PipelineStep("step_3", "PRIVACY_SECURITY", "Zero-Trust Privacy Check", "Verified safety policy & privacy shield", true, 3)))
-
-                val (status, summary) = when (res) {
-                    is ToolResult.Success -> Triple(ActionStatus.Success, res.summary, res.undoPayload)
-                    is ToolResult.Failure -> Triple(ActionStatus.Failed, res.message, null)
-                }
-
-                if (actionLogId != null) {
-                    actionLogRepository.finishAction(actionLogId, status, summary, null)
-                }
-
-                executionSummary = summary
-                emit(AgentEvent.ToolFinished(callId, status, summary))
             }
         }
 

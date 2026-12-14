@@ -13,6 +13,7 @@ import com.orbit.app.core.domain.repository.ToolRegistry
 import com.orbit.app.core.domain.tools.EchoDebugTool
 import com.orbit.app.core.domain.tools.GetCurrentTimeTool
 import com.orbit.app.core.domain.usecase.ConversationContextBuilder
+import com.orbit.app.core.domain.usecase.SecurityPolicyEnforcer
 import com.orbit.app.core.domain.usecase.ToolResultSanitizer
 import com.orbit.app.core.testing.FakeConfirmationGate
 import com.orbit.app.core.testing.MainDispatcherRule
@@ -36,6 +37,7 @@ class RealAgentGatewayTest {
     private val contextBuilder = ConversationContextBuilder()
     private val sanitizer = ToolResultSanitizer()
     private val selfHealingEngine = SelfHealingAgentEngine()
+    private val securityPolicyEnforcer = SecurityPolicyEnforcer()
 
     private val fakeActionLogRepo = object : ActionLogRepository {
         override val timeline: Flow<List<com.orbit.app.core.domain.model.ActionLog>> = flowOf(emptyList())
@@ -72,7 +74,8 @@ class RealAgentGatewayTest {
             contextBuilder = contextBuilder,
             sanitizer = sanitizer,
             selfHealingEngine = selfHealingEngine,
-            universalUndoEngine = universalUndoEngine
+            universalUndoEngine = universalUndoEngine,
+            securityPolicyEnforcer = securityPolicyEnforcer
         )
 
         val events = gateway.send("Hello Orbit").toList()
