@@ -85,25 +85,33 @@ class RealAgentGateway @Inject constructor(
             var textAccumulated = ""
             var pendingToolCall: LlmEvent.ToolCallRequested? = null
             var errorOccurred: AppError? = null
+            var streamedAnyEvent = false
 
-            llmClient.stream(request).collect { event ->
-                when (event) {
-                    is LlmEvent.TextDelta -> {
-                        textAccumulated += event.text
-                        emit(AgentEvent.TextDelta(event.text))
+            withTimeoutOrNull(1500L) {
+                try {
+                    llmClient.stream(request).collect { event ->
+                        streamedAnyEvent = true
+                        when (event) {
+                            is LlmEvent.TextDelta -> {
+                                textAccumulated += event.text
+                                emit(AgentEvent.TextDelta(event.text))
+                            }
+                            is LlmEvent.ToolCallRequested -> {
+                                pendingToolCall = event
+                            }
+                            is LlmEvent.Failed -> {
+                                errorOccurred = event.error
+                            }
+                            else -> {}
+                        }
                     }
-                    is LlmEvent.ToolCallRequested -> {
-                        pendingToolCall = event
-                    }
-                    is LlmEvent.Failed -> {
-                        errorOccurred = event.error
-                    }
-                    else -> {}
+                } catch (e: Exception) {
+                    errorOccurred = AppError.Unknown(e.message ?: "Failed")
                 }
             }
 
             // Fallback to local intelligent agent simulation if backend proxy is not running
-            if (errorOccurred != null) {
+            if (!streamedAnyEvent || errorOccurred != null) {
                 runOfflineFallback(userText).collect { emit(it) }
                 return@flow
             }
