@@ -33,17 +33,27 @@ class SummarizeNotificationsTool @Inject constructor(
     override val returnsUntrustedContent: Boolean = true
 
     override suspend fun execute(args: ToolArguments, ctx: ToolContext): ToolResult {
-        val hours = args.getInt("sinceHours", default = 24)
-        val maxItems = args.getInt("maxItems", default = 50)
+        val hours = args.getInt("sinceHours", default = 24).let { if (it <= 0) 24 else it }
+        val maxItems = args.getInt("maxItems", default = 50).let { if (it <= 0) 50 else it }
         val cutoff = System.currentTimeMillis() - (hours * 3600000L)
 
-        val notifications = notificationDao.getRecentNotifications(cutoff, maxItems)
+        var notifications = notificationDao.getRecentNotifications(cutoff, maxItems)
+        var isFallbackToOlder = false
+
         if (notifications.isEmpty()) {
-            return ToolResult.Success("No notifications captured in the last $hours hours. Ensure Orbit Notification Listener is enabled in Settings & Privacy.")
+            val recentAll = notificationDao.getRecentNotifications(0, maxItems)
+            if (recentAll.isNotEmpty()) {
+                notifications = recentAll
+                isFallbackToOlder = true
+            } else {
+                return ToolResult.Success(
+                    "No notifications captured yet. Ensure Orbit Notification Access is enabled in Settings & Privacy so Orbit can record incoming notifications."
+                )
+            }
         }
 
-        val messagingKeywords = listOf("whatsapp", "telegram", "signal", "message", "call", "phone", "truecaller", "chat")
-        val deliveryKeywords = listOf("zomato", "swiggy", "amazon", "flipkart", "uber", "ola", "rapido", "blinkit", "zepto")
+        val messagingKeywords = listOf("whatsapp", "telegram", "signal", "message", "call", "phone", "truecaller", "chat", "sms")
+        val deliveryKeywords = listOf("zomato", "swiggy", "amazon", "flipkart", "uber", "ola", "rapido", "blinkit", "zepto", "order", "delivery")
         val socialKeywords = listOf("instagram", "linkedin", "youtube", "twitter", "x", "reddit", "facebook")
 
         val messagesList = mutableListOf<String>()
@@ -64,7 +74,12 @@ class SummarizeNotificationsTool @Inject constructor(
             }
         }
 
-        val sb = StringBuilder("📊 24-Hour Notification Summary (${notifications.size} total):\n")
+        val sb = StringBuilder()
+        if (isFallbackToOlder) {
+            sb.append("📊 Recent Notification Summary (No new alerts in last ${hours}h; showing ${notifications.size} recent):\n")
+        } else {
+            sb.append("📊 24-Hour Notification Summary (${notifications.size} total):\n")
+        }
 
         if (messagesList.isNotEmpty()) {
             sb.append("\n💬 Messages & Calls (${messagesList.size}):\n")

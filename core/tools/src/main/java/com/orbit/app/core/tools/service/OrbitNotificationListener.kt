@@ -10,6 +10,7 @@ import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.UUID
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -37,7 +38,9 @@ class OrbitNotificationListener : NotificationListenerService() {
         if (sensitivePackageKeywords.any { packageName.lowercase().contains(it) }) return
 
         scope.launch {
-            val extras = sbn.notification?.extras ?: return@launch
+            val notification = sbn.notification ?: return@launch
+            val extras = notification.extras ?: return@launch
+
             val rawTitle = extras.getCharSequence("android.title")?.toString()
                 ?: extras.getCharSequence("android.titleBig")?.toString()
                 ?: extras.getCharSequence("android.conversationTitle")?.toString()
@@ -46,21 +49,27 @@ class OrbitNotificationListener : NotificationListenerService() {
             val rawText = extras.getCharSequence("android.text")?.toString()
                 ?: extras.getCharSequence("android.bigText")?.toString()
                 ?: extras.getCharSequence("android.subText")?.toString()
-                ?: (extras.getCharSequenceArray("android.textLines")?.joinToString("; ") ?: "")
+                ?: extras.getCharSequenceArray("android.textLines")?.joinToString("; ")
+                ?: notification.tickerText?.toString()
+                ?: ""
 
-            if (rawTitle.isEmpty() && rawText.isEmpty()) return@launch
+            if (rawTitle.isBlank() && rawText.isBlank()) return@launch
 
-            val cleanTitle = Redactor.redact(rawTitle).take(100)
-            val cleanText = Redactor.redact(rawText).take(300)
             val appLabelStr = packageName.substringAfterLast('.').replaceFirstChar { it.uppercase() }
+            val cleanTitle = Redactor.redact(rawTitle.ifBlank { appLabelStr }).take(100)
+            val cleanText = Redactor.redact(rawText).take(300)
+
+            val postTime = if (sbn.postTime > 0) sbn.postTime else System.currentTimeMillis()
+            val tagStr = sbn.tag ?: ""
+            val uniqueId = "${packageName}_${sbn.id}_${tagStr}_${postTime}_${UUID.randomUUID().toString().take(6)}"
 
             val entity = NotificationEntity(
-                id = "${packageName}_${sbn.id}_${sbn.postTime}",
+                id = uniqueId,
                 packageName = packageName,
                 appLabel = appLabelStr,
                 title = cleanTitle,
                 text = cleanText,
-                postedAt = sbn.postTime
+                postedAt = postTime
             )
 
             notificationDao.insertNotification(entity)

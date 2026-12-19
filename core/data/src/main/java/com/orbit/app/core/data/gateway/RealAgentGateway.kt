@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import java.text.SimpleDateFormat
 import java.util.Calendar
+import java.util.Date
 import java.util.Locale
 import java.util.UUID
 import javax.inject.Inject
@@ -285,22 +286,41 @@ class RealAgentGateway @Inject constructor(
                 Pair("set_timer", "{\"durationSeconds\":600,\"label\":\"Orbit Timer\"}")
             }
             lower.contains("remind") -> {
-                val (hour, minute) = parseHourAndMinute(userText)
-                val title = userText
-                    .replace(Regex("(?i)remind me to|remind me|set reminder for|at \\d{1,2}(:\\d{2})?\\s*(am|pm)?|for \\d{1,2}(:\\d{2})?\\s*(am|pm)?"), "")
-                    .trim()
-                    .ifEmpty { "Drink Water" }
+                val relMinMatch = Regex("(?i)in\\s+(\\d+)\\s*(m|min|minute|minutes)").find(userText)
+                    ?: Regex("(?i)after\\s+(\\d+)\\s*(m|min|minute|minutes)").find(userText)
+                val relHourMatch = Regex("(?i)in\\s+(\\d+)\\s*(h|hr|hour|hours)").find(userText)
+                    ?: Regex("(?i)after\\s+(\\d+)\\s*(h|hr|hour|hours)").find(userText)
 
-                val cal = Calendar.getInstance()
-                cal.set(Calendar.HOUR_OF_DAY, hour)
-                cal.set(Calendar.MINUTE, minute)
-                cal.set(Calendar.SECOND, 0)
+                val triggerTime = when {
+                    relMinMatch != null -> {
+                        val mins = relMinMatch.groupValues[1].toLongOrNull() ?: 5L
+                        System.currentTimeMillis() + (mins * 60_000L)
+                    }
+                    relHourMatch != null -> {
+                        val hrs = relHourMatch.groupValues[1].toLongOrNull() ?: 1L
+                        System.currentTimeMillis() + (hrs * 3600_000L)
+                    }
+                    else -> {
+                        val (hour, minute) = parseHourAndMinute(userText)
+                        val cal = Calendar.getInstance()
+                        cal.set(Calendar.HOUR_OF_DAY, hour)
+                        cal.set(Calendar.MINUTE, minute)
+                        cal.set(Calendar.SECOND, 0)
+                        cal.set(Calendar.MILLISECOND, 0)
 
-                if (cal.timeInMillis <= System.currentTimeMillis()) {
-                    cal.add(Calendar.DAY_OF_YEAR, 1)
+                        if (cal.timeInMillis <= System.currentTimeMillis()) {
+                            cal.add(Calendar.DAY_OF_YEAR, 1)
+                        }
+                        cal.timeInMillis
+                    }
                 }
 
-                val isoStr = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(cal.time)
+                val title = userText
+                    .replace(Regex("(?i)remind me to|remind me|set reminder for|set a reminder for|in \\d+\\s*(m|min|minute|minutes|h|hr|hour|hours)|after \\d+\\s*(m|min|minute|minutes|h|hr|hour|hours)|at \\d{1,2}(:\\d{2})?\\s*(am|pm)?|for \\d{1,2}(:\\d{2})?\\s*(am|pm)?"), "")
+                    .trim()
+                    .ifEmpty { "Orbit Reminder" }
+
+                val isoStr = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault()).format(Date(triggerTime))
                 Pair("create_reminder", "{\"title\":\"$title\",\"triggerAt\":\"$isoStr\"}")
             }
             lower.contains("time") -> Pair("get_current_time", "{}")
@@ -355,10 +375,13 @@ class RealAgentGateway @Inject constructor(
             lower.contains("recall") || lower.contains("what do you remember") || lower.contains("memory vault") -> {
                 Pair("recall_memories", "{\"query\":\"\"}")
             }
-            lower.contains("spam") || lower.contains("promo") || lower.contains("urgent") || lower.contains("filter notification") -> {
+            lower.contains("spam") || lower.contains("promo") || lower.contains("filter notification") -> {
                 Pair("filter_notification_spam", "{\"sinceHours\":24}")
             }
-            lower.contains("24") || lower.contains("notification") || lower.contains("missed") || lower.contains("miss") || lower.contains("summarise") || lower.contains("summary") -> {
+            lower.contains("summarize notification") || lower.contains("summarise notification") ||
+                lower.contains("notification summary") || lower.contains("what did i miss") ||
+                lower.contains("missed notification") || lower.contains("recent notification") ||
+                (lower.contains("notification") && (lower.contains("summar") || lower.contains("summary") || lower.contains("read") || lower.contains("check") || lower.contains("show"))) -> {
                 Pair("summarize_notifications", "{\"sinceHours\":24}")
             }
             lower.contains("dnd") || lower.contains("disturb") -> Pair("set_do_not_disturb", "{\"mode\":\"PRIORITY_ONLY\"}")

@@ -77,31 +77,47 @@ class CreateReminderTool @Inject constructor(
             alarmManager.canScheduleExactAlarms()
         } else true
 
+        val intent = Intent(context, ReminderReceiver::class.java).apply {
+            putExtra(ReminderReceiver.EXTRA_REMINDER_ID, reminder.id)
+            putExtra(ReminderReceiver.EXTRA_REMINDER_TITLE, reminder.title)
+        }
+        val pendingIntent = PendingIntent.getBroadcast(
+            context,
+            reminder.id.hashCode(),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+
+        var scheduledOnAlarmManager = false
         if (canExact) {
-            val intent = Intent(context, ReminderReceiver::class.java).apply {
-                putExtra(ReminderReceiver.EXTRA_REMINDER_ID, reminder.id)
-                putExtra(ReminderReceiver.EXTRA_REMINDER_TITLE, reminder.title)
-            }
-            val pendingIntent = PendingIntent.getBroadcast(
-                context,
-                reminder.id.hashCode(),
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+                } else {
+                    alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+                }
+                scheduledOnAlarmManager = true
+            } catch (_: SecurityException) {
+                // Exact alarm permission denied at runtime
+            } catch (_: Exception) {}
+        }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
-            } else {
-                alarmManager.setExact(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
-            }
-        } else {
-            val delay = (triggerTime - System.currentTimeMillis()).coerceAtLeast(0L)
-            val workReq = OneTimeWorkRequestBuilder<ReminderWorker>()
-                .setInitialDelay(delay, TimeUnit.MILLISECONDS)
-                .setInputData(workDataOf("reminder_id" to reminder.id, "reminder_title" to reminder.title))
-                .build()
+        if (!scheduledOnAlarmManager) {
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+                } else {
+                    alarmManager.set(AlarmManager.RTC_WAKEUP, triggerTime, pendingIntent)
+                }
+            } catch (_: Exception) {
+                val delay = (triggerTime - System.currentTimeMillis()).coerceAtLeast(0L)
+                val workReq = OneTimeWorkRequestBuilder<ReminderWorker>()
+                    .setInitialDelay(delay, TimeUnit.MILLISECONDS)
+                    .setInputData(workDataOf("reminder_id" to reminder.id, "reminder_title" to reminder.title))
+                    .build()
 
-            WorkManager.getInstance(context).enqueue(workReq)
+                WorkManager.getInstance(context).enqueue(workReq)
+            }
         }
 
         val undoPayload = buildJsonObject {

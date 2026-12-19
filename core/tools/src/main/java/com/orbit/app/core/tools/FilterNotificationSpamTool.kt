@@ -31,12 +31,17 @@ class FilterNotificationSpamTool @Inject constructor(
     override val isReadOnly: Boolean = true
 
     override suspend fun execute(args: ToolArguments, ctx: ToolContext): ToolResult {
-        val hours = args.getInt("sinceHours", default = 24)
+        val hours = args.getInt("sinceHours", default = 24).let { if (it <= 0) 24 else it }
         val cutoff = System.currentTimeMillis() - (hours * 3600000L)
 
-        val notifications = notificationDao.getRecentNotifications(cutoff, limit = 50)
+        var notifications = notificationDao.getRecentNotifications(cutoff, limit = 50)
         if (notifications.isEmpty()) {
-            return ToolResult.Success("No notifications captured in the last $hours hours.")
+            val fallback = notificationDao.getRecentNotifications(0, limit = 50)
+            if (fallback.isNotEmpty()) {
+                notifications = fallback
+            } else {
+                return ToolResult.Success("No notifications captured yet. Ensure Notification Access is granted.")
+            }
         }
 
         val urgentKeywords = listOf("delivery", "delivered", "out for delivery", "arriving", "flight", "order", "zomato", "swiggy", "amazon", "flipkart", "uber", "ola", "booking", "otp", "code", "bank", "alert", "calendar", "meeting")
