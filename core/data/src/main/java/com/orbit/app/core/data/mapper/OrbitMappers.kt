@@ -6,12 +6,14 @@ import com.orbit.app.core.data.database.entities.MessageEntity
 import com.orbit.app.core.data.database.entities.NoteEntity
 import com.orbit.app.core.data.database.entities.ReminderEntity
 import com.orbit.app.core.data.database.entities.TaskEntity
+import com.orbit.app.core.data.database.entities.UserMemoryEntity
 import com.orbit.app.core.domain.model.ActionLog
 import com.orbit.app.core.domain.model.ChatMessage
 import com.orbit.app.core.domain.model.Conversation
 import com.orbit.app.core.domain.model.Note
 import com.orbit.app.core.domain.model.Reminder
 import com.orbit.app.core.domain.model.Task
+import com.orbit.app.core.domain.model.UserMemory
 
 fun ConversationEntity.toDomain(): Conversation = Conversation(
     id = id,
@@ -146,4 +148,22 @@ fun ActionLog.toEntity(): ActionLogEntity = ActionLogEntity(
     messageId = messageId,
     undoPayloadJson = undoPayloadJson,
     undoneAt = undoneAt
+)
+
+fun UserMemoryEntity.toDomain(): UserMemory = UserMemory(
+    id = id,
+    keyConcept = keyConcept,
+    factText = factText,
+    category = category,
+    createdAt = createdAt,
+    updatedAt = updatedAt
+)
+
+fun UserMemory.toEntity(): UserMemoryEntity = UserMemoryEntity(
+    id = id,
+    keyConcept = keyConcept,
+    factText = factText,
+    category = category,
+    createdAt = createdAt,
+    updatedAt = updatedAt
 )

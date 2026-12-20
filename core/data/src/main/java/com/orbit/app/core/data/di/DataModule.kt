@@ -7,6 +7,7 @@ import com.orbit.app.core.data.repository.ActionLogRepositoryImpl
 import com.orbit.app.core.data.repository.AgentSettingsRepositoryImpl
 import com.orbit.app.core.data.repository.AppSettingsRepositoryImpl
 import com.orbit.app.core.data.repository.DataMaintenanceRepositoryImpl
+import com.orbit.app.core.data.repository.MemoryRepositoryImpl
 import com.orbit.app.core.data.repository.NoteRepositoryImpl
 import com.orbit.app.core.data.repository.OnboardingRepositoryImpl
 import com.orbit.app.core.data.repository.ReminderRepositoryImpl
@@ -25,6 +26,7 @@ import com.orbit.app.core.domain.repository.ChatRepository
 import com.orbit.app.core.domain.repository.CrashReporter
 import com.orbit.app.core.domain.repository.DataMaintenanceRepository
 import com.orbit.app.core.domain.repository.LlmClient
+import com.orbit.app.core.domain.repository.MemoryRepository
 import com.orbit.app.core.domain.repository.NoteRepository
 import com.orbit.app.core.domain.repository.OnboardingRepository
 import com.orbit.app.core.domain.repository.ReminderRepository
@@ -94,6 +96,12 @@ abstract class DataModule {
     abstract fun bindLlmClient(
         impl: LlmClientImpl
     ): LlmClient
+
+    @Binds
+    @Singleton
+    abstract fun bindMemoryRepository(
+        impl: MemoryRepositoryImpl
+    ): MemoryRepository
 
     @Binds
     @Singleton

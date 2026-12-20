@@ -25,9 +25,25 @@ public class AnthropicLlmProvider : ILlmProvider
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         var anthropicMessages = new List<object>();
+        var systemParts = new List<string>
+        {
+            "You are Orbit, a personal AI agent running on Android. Be concise, helpful, and direct. Ask before irreversible actions."
+        };
 
         foreach (var msg in request.Messages)
         {
+            if (string.Equals(msg.Role, "system", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var part in msg.Content)
+                {
+                    if (part.Type == "text" && !string.IsNullOrWhiteSpace(part.Text))
+                    {
+                        systemParts.Add(part.Text);
+                    }
+                }
+                continue;
+            }
+
             var contentList = new List<object>();
             foreach (var part in msg.Content)
             {
@@ -44,10 +60,13 @@ public class AnthropicLlmProvider : ILlmProvider
                     contentList.Add(new { type = "tool_result", tool_use_id = part.ToolCallId, content = part.Content, is_error = part.IsError ?? false });
                 }
             }
-            anthropicMessages.Add(new { role = msg.Role == "user" ? "user" : "assistant", content = contentList });
+            if (contentList.Count > 0)
+            {
+                anthropicMessages.Add(new { role = msg.Role == "user" ? "user" : "assistant", content = contentList });
+            }
         }
 
-        var systemPrompt = "You are Orbit, a personal AI agent running on Android. Be concise, helpful, and direct. Ask before irreversible actions.";
+        var systemPrompt = string.Join("\n\n", systemParts);
 
         object? toolsPayload = null;
         if (request.Tools != null && request.Tools.Count > 0)

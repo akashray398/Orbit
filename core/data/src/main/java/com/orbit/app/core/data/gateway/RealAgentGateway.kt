@@ -13,6 +13,7 @@ import com.orbit.app.core.domain.model.LlmEvent
 import com.orbit.app.core.domain.model.LlmMessage
 import com.orbit.app.core.domain.model.LlmRequest
 import com.orbit.app.core.domain.model.PendingAction
+import com.orbit.app.core.domain.model.PersonalContextSnapshot
 import com.orbit.app.core.domain.model.PipelineStep
 import com.orbit.app.core.domain.model.ToolArguments
 import com.orbit.app.core.domain.model.ToolContext
@@ -23,11 +24,15 @@ import com.orbit.app.core.domain.repository.AgentGateway
 import com.orbit.app.core.domain.repository.AgentSettingsRepository
 import com.orbit.app.core.domain.repository.ChatRepository
 import com.orbit.app.core.domain.repository.LlmClient
+import com.orbit.app.core.domain.repository.MemoryRepository
+import com.orbit.app.core.domain.repository.ReminderRepository
+import com.orbit.app.core.domain.repository.TaskRepository
 import com.orbit.app.core.domain.repository.ToolRegistry
 import com.orbit.app.core.domain.usecase.ConversationContextBuilder
 import com.orbit.app.core.domain.usecase.SecurityPolicyEnforcer
 import com.orbit.app.core.domain.usecase.SecurityPolicyResult
 import com.orbit.app.core.domain.usecase.ToolResultSanitizer
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -53,7 +58,10 @@ class RealAgentGateway @Inject constructor(
     private val sanitizer: ToolResultSanitizer,
     private val selfHealingEngine: SelfHealingAgentEngine,
     private val universalUndoEngine: UniversalUndoEngine,
-    private val securityPolicyEnforcer: SecurityPolicyEnforcer
+    private val securityPolicyEnforcer: SecurityPolicyEnforcer,
+    private val memoryRepository: MemoryRepository,
+    private val taskRepository: TaskRepository,
+    private val reminderRepository: ReminderRepository
 ) : AgentGateway {
 
     override fun send(userText: String): Flow<AgentEvent> = flow {
@@ -64,10 +72,13 @@ class RealAgentGateway @Inject constructor(
         val availableToolSpecs = toolRegistry.getAvailableToolSpecs()
 
         val conversationMessages = chatRepository.messages.first()
+        val personalContext = loadPersonalContextSnapshot()
         val workingMessages = contextBuilder.build(
             messages = conversationMessages,
             historyWindowSize = settings.historyWindowSize,
-            sendRedactedTextOnly = settings.sendRedactedTextOnly
+            sendRedactedTextOnly = settings.sendRedactedTextOnly,
+            personalContext = personalContext,
+            userQuery = userText
         ).toMutableList()
 
         val recentToolCallsMap = mutableMapOf<String, Int>()
@@ -472,6 +483,27 @@ class RealAgentGateway @Inject constructor(
         }
 
         emit(AgentEvent.Completed)
+    }
+
+    private suspend fun loadPersonalContextSnapshot(): PersonalContextSnapshot {
+        val memories = safeLoadList { memoryRepository.getAllMemories() }
+        val dueTodayTasks = safeLoadList { taskRepository.dueTodayTasks.first() }
+        val upcomingReminders = safeLoadList { reminderRepository.upcomingReminders.first() }
+        return PersonalContextSnapshot(
+            memories = memories,
+            dueTodayTasks = dueTodayTasks,
+            upcomingReminders = upcomingReminders
+        )
+    }
+
+    private suspend fun <T> safeLoadList(block: suspend () -> List<T>): List<T> {
+        return try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun parseHourAndMinute(input: String): Pair<Int, Int> {
